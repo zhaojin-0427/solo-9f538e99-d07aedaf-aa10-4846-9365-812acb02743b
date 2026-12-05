@@ -37,6 +37,25 @@ def transaction():
         conn.close()
 
 
+@contextmanager
+def read_transaction():
+    """只读快照事务：事务内所有 SELECT 看到同一时点的数据。
+
+    预览要在同一份快照上同时判定“改后重号 / 受影响待签单 / 能否办理”，
+    避免多条语句之间被并发开单、签收或改址提交插入新状态。
+    """
+    conn = get_conn()
+    try:
+        conn.execute("BEGIN")
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
 def init_db() -> None:
     conn = get_conn()
     try:

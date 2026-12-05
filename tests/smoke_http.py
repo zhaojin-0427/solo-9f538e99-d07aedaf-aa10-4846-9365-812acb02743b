@@ -52,6 +52,9 @@ dn2 = slip2["tracking_no"]
 _, preview = call("POST", "/api/departments/door-changes/preview",
                   {"changes": [{"code": "CHEM", "door": "B202"}]}, 200)
 assert [a["tracking_no"] for a in preview["affected_active_deliveries"]] == [dn2]
+# 修复后：列出受影响待签单时，预览结论必须是“暂缓”，不能再说能改
+assert preview["can_apply"] is False, preview
+assert preview["decision"] == "hold" and preview["decision_text"] == "暂缓", preview
 call("POST", "/api/departments/door-changes",
      {"changes": [{"code": "CHEM", "door": "B202"}], "mode": "hold"}, 409)
 

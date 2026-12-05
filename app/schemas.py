@@ -44,10 +44,19 @@ class AffectedDelivery(BaseModel):
 
 
 class DoorChangePreview(BaseModel):
-    duplicates_after: list[str]
-    unknown_departments: list[str]
-    affected_active_deliveries: list[AffectedDelivery]
-    can_apply: bool
+    # 结论三态：ready=可办理；hold=有受影响待签单，整批暂缓；reject=未知部门/改后重号，整批退回
+    mode: Literal["hold", "force"] = "hold"
+    decision: Literal["ready", "hold", "reject"] = "ready"
+    decision_text: str = Field("可办理", description="结论中文展示：可办理 / 暂缓 / 整批退回")
+    message: str = Field("", description="面向收发室的中文判定说明")
+    snapshot_at: str = Field("", description="本次判定所用数据快照的时间点（UTC ISO）")
+    duplicates_after: list[str] = []
+    unknown_departments: list[str] = []
+    affected_active_deliveries: list[AffectedDelivery] = []
+    can_apply: bool = Field(
+        True,
+        description="按本次 mode 能否直接正式提交并完成改址；hold 下存在受影响待签单时为 false",
+    )
 
 
 class DoorChangeResult(BaseModel):

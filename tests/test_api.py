@@ -137,14 +137,18 @@ def test_hold_mode_lists_affected_and_defers(client):
     _dept(client, "CHEM", "A102")
     slip = client.post("/api/deliveries", json={"bag_no": "BAG-10", "dept_code": "PHY"}).json()
 
-    # 预览列出受影响单
+    # 预览列出受影响单，且同一时点结论必须是“暂缓 / 不能直接办理”
     r = client.post(
         "/api/departments/door-changes/preview",
         json={"changes": [{"code": "PHY", "door": "B201"}, {"code": "CHEM", "door": "B202"}]},
     )
     assert r.status_code == 200
     preview = r.json()
-    assert preview["can_apply"] is True
+    assert preview["can_apply"] is False
+    assert preview["decision"] == "hold"
+    assert preview["decision_text"] == "暂缓"
+    assert preview["mode"] == "hold"
+    assert preview["snapshot_at"]
     assert [a["tracking_no"] for a in preview["affected_active_deliveries"]] == [slip["tracking_no"]]
 
     # hold：暂缓，库不变
